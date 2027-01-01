@@ -5578,4 +5578,601 @@ a:hover {
   }
 }
 
+/* ==========================================================================
+   3D ALPE D'HUEZ ROUTE EXPLORER (MAPLIBRE GL REAL 3D TERRAIN)
+   ========================================================================== */
+
+.route3d-stage-cta {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px 9px 10px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 55%, #0891b2 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.38), 0 0 0 3px rgba(56, 189, 248, 0.25);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  max-width: calc(100% - 70px);
+}
+
+.route3d-stage-cta:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.45), 0 0 0 4px rgba(56, 189, 248, 0.38);
+}
+
+.route3d-new-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #facc15;
+  color: #0f172a;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+  animation: r3dBadgePulse 2.2s ease-in-out infinite;
+}
+
+@keyframes r3dBadgePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.65); }
+  50% { box-shadow: 0 0 0 6px rgba(250, 204, 21, 0); }
+}
+
+.route3d-cta-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Modal Backdrop & Shell */
+.route3d-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10045;
+  background: rgba(6, 13, 28, 0.86);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 18px 14px 28px;
+  overflow-y: auto;
+}
+
+.route3d-shell {
+  width: 100%;
+  max-width: 1080px;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.6);
+  animation: r3dModalIn 0.26s cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
+}
+
+@keyframes r3dModalIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.route3d-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  background: linear-gradient(135deg, #0b1224 0%, #172554 55%, #0c4a6e 100%);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.route3d-header-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.route3d-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.2);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  color: #7dd3fc;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.route3d-header h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.route3d-close-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-size: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.16s ease;
+}
+
+.route3d-close-btn:hover {
+  background: rgba(239, 68, 68, 0.85);
+}
+
+/* Picker Bar */
+.route3d-picker {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto;
+  gap: 10px;
+  align-items: end;
+  padding: 12px 18px;
+  background: #111c34;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.route3d-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.route3d-field span {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #93c5fd;
+}
+
+.route3d-field select {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: #0b1224;
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+}
+
+.route3d-field select:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+}
+
+.route3d-swap-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e0f2fe;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.route3d-swap-btn:hover {
+  background: rgba(56, 189, 248, 0.25);
+  transform: rotate(180deg);
+}
+
+.route3d-go-btn {
+  height: 38px;
+  padding: 0 18px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  border-radius: 10px;
+}
+
+/* Quick Presets Strip */
+.route3d-presets {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  background: #0c162b;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.route3d-presets::-webkit-scrollbar {
+  display: none;
+}
+
+.r3d-preset-chip {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.r3d-preset-chip:hover {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.r3d-preset-chip.active {
+  background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+  border-color: #7dd3fc;
+  color: #ffffff;
+}
+
+/* 3D Viewport Stage */
+.route3d-viewport-wrap {
+  position: relative;
+  width: 100%;
+  height: 440px;
+  background: linear-gradient(180deg, #1d4ed8 0%, #93c5fd 42%, #e0f2fe 100%);
+  overflow: hidden;
+}
+
+.route3d-map,
+.route3d-fallback-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.route3d-cam-bar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-width: calc(100% - 62px);
+}
+
+.r3d-cam-btn {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 23, 42, 0.8);
+  backdrop-filter: blur(6px);
+  color: #f1f5f9;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.r3d-cam-btn:hover {
+  background: rgba(30, 41, 59, 0.95);
+  border-color: #7dd3fc;
+}
+
+.r3d-cam-btn.active {
+  background: #0ea5e9;
+  border-color: #e0f2fe;
+  color: #082f49;
+}
+
+.route3d-gesture-tip {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  z-index: 8;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: rgba(248, 250, 252, 0.9);
+  font-size: 10.5px;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+/* Custom 3D HTML Marker Pins */
+.r3d-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: auto;
+}
+
+.r3d-pin-label {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: Poppins, sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  border: 2px solid #ffffff;
+}
+
+.r3d-pin-start .r3d-pin-label {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.r3d-pin-end .r3d-pin-label {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.r3d-pin-stem {
+  width: 3px;
+  height: 16px;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.r3d-pin-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+.r3d-pin-start .r3d-pin-dot { background: #38bdf8; }
+.r3d-pin-end .r3d-pin-dot { background: #4ade80; }
+
+.r3d-traveler-marker {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #facc15;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 6px rgba(250, 204, 21, 0.35), 0 6px 16px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* Route Intel & Elevation Footer */
+.route3d-intel {
+  padding: 14px 18px 18px;
+  background: #0f172a;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.route3d-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.r3d-stat {
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 12px;
+  padding: 9px 12px;
+}
+
+.r3d-stat-label {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+  margin-bottom: 2px;
+}
+
+.r3d-stat strong {
+  font-size: 13.5px;
+  color: #f8fafc;
+  font-weight: 700;
+}
+
+.route3d-elev-wrap {
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 12px;
+  padding: 9px 12px 6px;
+}
+
+.route3d-elev-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: #bae6fd;
+  margin-bottom: 4px;
+}
+
+.route3d-elev-svg {
+  width: 100%;
+  height: 82px;
+  display: block;
+}
+
+.route3d-legs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.r3d-leg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.r3d-leg-arrow {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.route3d-banter {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(250, 204, 21, 0.1);
+  border-left: 3px solid #facc15;
+  color: #fef3c7;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+@media (max-width: 720px) {
+  .route3d-stage-cta {
+    top: 10px;
+    right: 10px;
+    padding: 7px 12px 7px 8px;
+    font-size: 11px;
+    gap: 6px;
+    max-width: calc(100% - 62px);
+  }
+
+  .route3d-modal {
+    padding: 8px 6px 20px;
+  }
+
+  .route3d-shell {
+    border-radius: 16px;
+  }
+
+  .route3d-header {
+    padding: 11px 12px;
+  }
+
+  .route3d-header h3 {
+    font-size: 15px;
+  }
+
+  .route3d-picker {
+    grid-template-columns: 1fr auto;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .route3d-picker .route3d-field:first-child {
+    grid-column: 1 / 2;
+  }
+
+  .route3d-swap-btn {
+    grid-column: 2 / 3;
+    grid-row: 1 / 3;
+    align-self: center;
+    height: 44px;
+  }
+
+  .route3d-picker .route3d-field:nth-of-type(2) {
+    grid-column: 1 / 2;
+  }
+
+  .route3d-go-btn {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .route3d-presets {
+    padding: 8px 12px;
+  }
+
+  .route3d-viewport-wrap {
+    height: 315px;
+  }
+
+  .route3d-cam-bar {
+    top: 8px;
+    left: 8px;
+    gap: 5px;
+    max-width: calc(100% - 54px);
+  }
+
+  .r3d-cam-btn {
+    padding: 5px 8px;
+    font-size: 10px;
+  }
+
+  .route3d-gesture-tip {
+    font-size: 9.5px;
+    left: 8px;
+    bottom: 8px;
+    max-width: calc(100% - 52px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .route3d-intel {
+    padding: 11px 12px 14px;
+    gap: 10px;
+  }
+
+  .route3d-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .r3d-stat {
+    padding: 7px 10px;
+  }
+
+  .r3d-stat strong {
+    font-size: 12px;
+  }
+
+  .route3d-elev-svg {
+    height: 68px;
+  }
+
+  .route3d-banter {
+    font-size: 11.5px;
+  }
+}
+
+
 

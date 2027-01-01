@@ -969,5 +969,574 @@ window.ALPINE_DATA = {
       provisional: false,
       specialMove: "Après Avalanche"
     }
-  ]
+  ],
+
+  /* ================= 3D ROUTE EXPLORER (TOP 10 DESTINATIONS) ================= */
+  route3dDestinations: [
+    {
+      id: "bar-folie",
+      name: "La Folie Douce (2,300m)",
+      shortName: "La Folie Douce",
+      icon: "🍾",
+      category: "bar",
+      lat: 45.0965,
+      lng: 6.0938,
+      elevM: 2300,
+      tagline: "Open-air mountain cabaret, DJs, sax & table dancing above Les Bergers."
+    },
+    {
+      id: "chalet-hq",
+      name: "Les Chalets de l'Altiport (Our Chalet)",
+      shortName: "Our Chalet",
+      icon: "🏠",
+      category: "chalet",
+      lat: 45.0911,
+      lng: 6.0836,
+      elevM: 1910,
+      tagline: "12-person Savoyarde HQ · 1m ski-in/ski-out, fireplace & private sauna."
+    },
+    {
+      id: "pic-blanc",
+      name: "Pic Blanc Summit (3,330m · La Sarenne)",
+      shortName: "Pic Blanc (3,330m)",
+      icon: "🏔️",
+      category: "lift",
+      lat: 45.1279,
+      lng: 6.1268,
+      elevM: 3330,
+      tagline: "Glacier roof of Alpe d'Huez — launch point for La Sarenne & Le Tunnel."
+    },
+    {
+      id: "lift-marmottes",
+      name: "Marmottes 1 Lift & Les Bergers Hub",
+      shortName: "Marmottes 1 / Bergers",
+      icon: "🚡",
+      category: "lift",
+      lat: 45.0908,
+      lng: 6.0785,
+      elevM: 1850,
+      tagline: "Our closest morning lift (450m) & Day-1 ski hire base camp."
+    },
+    {
+      id: "lift-dmc",
+      name: "Grandes Rousses (DMC) Gondola",
+      shortName: "DMC Gondola",
+      icon: "🚡",
+      category: "lift",
+      lat: 45.0942,
+      lng: 6.0708,
+      elevM: 1860,
+      tagline: "Two-stage rocket gondola straight up to 2,700m & Pic Blanc link."
+    },
+    {
+      id: "bar-smithys",
+      name: "Smithy's Tavern, Zoo Bar & L'Igloo",
+      shortName: "Smithy's & L'Igloo",
+      icon: "🍺",
+      category: "bar",
+      lat: 45.0902,
+      lng: 6.0672,
+      elevM: 1815,
+      tagline: "Vieil Alpe nightlife triangle: Tex-Mex, live bands & 5am clubbing."
+    },
+    {
+      id: "bar-underground",
+      name: "Underground Bar & O'Sharkey's",
+      shortName: "Underground / O'Sharkey's",
+      icon: "🚇",
+      category: "bar",
+      lat: 45.0918,
+      lng: 6.0692,
+      elevM: 1850,
+      tagline: "London Tube-themed pub pints & Irish Guinness on central strip."
+    },
+    {
+      id: "bar-freeride",
+      name: "FreeRide Bar (Stock-Market Pints)",
+      shortName: "FreeRide Bar",
+      icon: "📈",
+      category: "bar",
+      lat: 45.0920,
+      lng: 6.0714,
+      elevM: 1855,
+      tagline: "Wall-Street beer crashes (€2 Kronenbourg), pool & toilet slide."
+    },
+    {
+      id: "store-intermarche",
+      name: "Intermarché Express (Les Bergers)",
+      shortName: "Intermarché Express",
+      icon: "🛒",
+      category: "food",
+      lat: 45.0903,
+      lng: 6.0772,
+      elevM: 1845,
+      tagline: "Closest supermarket for morning baguettes, cheese & Kronenbourg."
+    },
+    {
+      id: "resort-centre",
+      name: "Palais des Sports, Pool & Alpine Spas",
+      shortName: "Pool, Rink & Spas",
+      icon: "🧖",
+      category: "facility",
+      lat: 45.0906,
+      lng: 6.0715,
+      elevM: 1840,
+      tagline: "Heated outdoor pool, ice rink, wellness zone & Grandes Rousses Spa."
+    }
+  ],
+
+  route3dWaypoints: [
+    { id: "wp-bergers-blue", name: "Bergers Upper Crest", lat: 45.0942, lng: 6.0882, elevM: 2120 },
+    { id: "wp-altiport-piste", name: "Altiport Piste Junction", lat: 45.0920, lng: 6.0818, elevM: 1925 },
+    { id: "wp-marmottes-2", name: "Marmottes 2 Station (2,800m)", lat: 45.1072, lng: 6.1065, elevM: 2800 },
+    { id: "wp-sarenne-col", name: "Glacier Ridge (3,060m)", lat: 45.1180, lng: 6.1190, elevM: 3060 },
+    { id: "wp-dmc-2700", name: "DMC Mid-Top (2,700m)", lat: 45.1135, lng: 6.0985, elevM: 2700 },
+    { id: "wp-route-altiport", name: "Route de l'Altiport", lat: 45.0910, lng: 6.0748, elevM: 1852 },
+    { id: "wp-av-jeux", name: "Avenue des Jeux", lat: 45.0915, lng: 6.0705, elevM: 1848 }
+  ],
+
+  route3dEdges: [
+    // Folie Douce ⇄ Chalet (Signature ski-in downhill!)
+    {
+      from: "bar-folie",
+      to: "wp-bergers-blue",
+      mode: "ski",
+      distKm: 0.72,
+      mins: 3,
+      label: "Bergers Blue (Upper)",
+      color: "#0ea5e9",
+      via: [[6.0920, 45.0956, 2240], [6.0901, 45.0949, 2175]]
+    },
+    {
+      from: "wp-bergers-blue",
+      to: "wp-altiport-piste",
+      mode: "ski",
+      distKm: 0.68,
+      mins: 3,
+      label: "Altiport Link Piste",
+      color: "#22c55e",
+      via: [[6.0860, 45.0933, 2035], [6.0838, 45.0925, 1965]]
+    },
+    {
+      from: "wp-altiport-piste",
+      to: "chalet-hq",
+      mode: "ski",
+      distKm: 0.24,
+      mins: 1,
+      label: "Ski-In to Chalet Door (1m!)",
+      color: "#16a34a",
+      via: [[6.0828, 45.0916, 1918]]
+    },
+    // Chalet → Marmottes 1 → Folie Douce (Morning lift up)
+    {
+      from: "chalet-hq",
+      to: "wp-altiport-piste",
+      mode: "ski",
+      distKm: 0.24,
+      mins: 2,
+      label: "Out the Door onto Altiport",
+      color: "#22c55e",
+      via: [[6.0827, 45.0915, 1918]]
+    },
+    {
+      from: "wp-altiport-piste",
+      to: "lift-marmottes",
+      mode: "ski",
+      distKm: 0.36,
+      mins: 2,
+      label: "Glide to Marmottes 1",
+      color: "#22c55e",
+      via: [[6.0802, 45.0913, 1882]]
+    },
+    {
+      from: "lift-marmottes",
+      to: "wp-bergers-blue",
+      mode: "lift",
+      distKm: 0.92,
+      mins: 6,
+      label: "Marmottes 1 Gondola",
+      color: "#f59e0b",
+      via: [[6.0830, 45.0924, 1975]]
+    },
+    {
+      from: "wp-bergers-blue",
+      to: "bar-folie",
+      mode: "lift",
+      distKm: 0.65,
+      mins: 4,
+      label: "Marmottes 1 Upper Span",
+      color: "#f59e0b",
+      via: [[6.0912, 45.0954, 2215]]
+    },
+    {
+      from: "wp-bergers-blue",
+      to: "lift-marmottes",
+      mode: "ski",
+      distKm: 0.95,
+      mins: 4,
+      label: "Bergers Blue Home Run",
+      color: "#0ea5e9",
+      via: [[6.0835, 45.0926, 1995]]
+    },
+    // Chalet ⇄ Les Bergers / Intermarché
+    {
+      from: "chalet-hq",
+      to: "lift-marmottes",
+      mode: "walk",
+      distKm: 0.45,
+      mins: 6,
+      label: "Walk down to Les Bergers",
+      color: "#8b5cf6",
+      via: [[6.0810, 45.0909, 1880]]
+    },
+    {
+      from: "lift-marmottes",
+      to: "chalet-hq",
+      mode: "walk",
+      distKm: 0.45,
+      mins: 8,
+      label: "Walk up to Chalet",
+      color: "#8b5cf6",
+      via: [[6.0810, 45.0909, 1880]]
+    },
+    {
+      from: "lift-marmottes",
+      to: "store-intermarche",
+      mode: "walk",
+      distKm: 0.14,
+      mins: 2,
+      label: "Stroll to Intermarché",
+      color: "#8b5cf6",
+      via: []
+    },
+    {
+      from: "store-intermarche",
+      to: "lift-marmottes",
+      mode: "walk",
+      distKm: 0.14,
+      mins: 2,
+      label: "Back to Marmottes Hub",
+      color: "#8b5cf6",
+      via: []
+    },
+    // Chalet / Bergers ⇄ Town Centre & Bars (Free Shuttle & Walk)
+    {
+      from: "chalet-hq",
+      to: "wp-route-altiport",
+      mode: "shuttle",
+      distKm: 0.72,
+      mins: 4,
+      label: "Free Shuttle from Altiport",
+      color: "#ec4899",
+      via: [[6.0792, 45.0912, 1878]]
+    },
+    {
+      from: "wp-route-altiport",
+      to: "chalet-hq",
+      mode: "shuttle",
+      distKm: 0.72,
+      mins: 5,
+      label: "Free Shuttle up to Chalet",
+      color: "#ec4899",
+      via: [[6.0792, 45.0912, 1878]]
+    },
+    {
+      from: "lift-marmottes",
+      to: "wp-route-altiport",
+      mode: "shuttle",
+      distKm: 0.32,
+      mins: 2,
+      label: "Bergers → Centre Shuttle",
+      color: "#ec4899",
+      via: []
+    },
+    {
+      from: "wp-route-altiport",
+      to: "lift-marmottes",
+      mode: "shuttle",
+      distKm: 0.32,
+      mins: 2,
+      label: "Centre → Bergers Shuttle",
+      color: "#ec4899",
+      via: []
+    },
+    {
+      from: "wp-route-altiport",
+      to: "resort-centre",
+      mode: "shuttle",
+      distKm: 0.30,
+      mins: 2,
+      label: "Avenue de Brandes",
+      color: "#ec4899",
+      via: []
+    },
+    {
+      from: "resort-centre",
+      to: "wp-route-altiport",
+      mode: "shuttle",
+      distKm: 0.30,
+      mins: 2,
+      label: "Route de l'Altiport",
+      color: "#ec4899",
+      via: []
+    },
+    {
+      from: "resort-centre",
+      to: "bar-freeride",
+      mode: "walk",
+      distKm: 0.18,
+      mins: 3,
+      label: "Walk to Main Strip",
+      color: "#8b5cf6",
+      via: []
+    },
+    {
+      from: "bar-freeride",
+      to: "resort-centre",
+      mode: "walk",
+      distKm: 0.18,
+      mins: 3,
+      label: "Walk to Palais des Sports",
+      color: "#8b5cf6",
+      via: []
+    },
+    {
+      from: "bar-freeride",
+      to: "wp-av-jeux",
+      mode: "walk",
+      distKm: 0.12,
+      mins: 2,
+      label: "Avenue des Jeux",
+      color: "#8b5cf6",
+      via: []
+    },
+    {
+      from: "wp-av-jeux",
+      to: "bar-freeride",
+      mode: "walk",
+      distKm: 0.12,
+      mins: 2,
+      label: "Avenue des Jeux",
+      color: "#8b5cf6",
+      via: []
+    },
+    {
+      from: "wp-av-jeux",
+      to: "bar-underground",
+      mode: "walk",
+      distKm: 0.14,
+      mins: 2,
+      label: "Stroll to Underground",
+      color: "#8b5cf6",
+      via: []
+    },
+    {
+      from: "bar-underground",
+      to: "wp-av-jeux",
+      mode: "walk",
+      distKm: 0.14,
+      mins: 2,
+      label: "Avenue des Jeux",
+      color: "#8b5cf6",
+      via: []
+    },
+    {
+      from: "bar-underground",
+      to: "bar-smithys",
+      mode: "walk",
+      distKm: 0.28,
+      mins: 4,
+      label: "Route du Coulet → Vieil Alpe",
+      color: "#8b5cf6",
+      via: [[6.0680, 45.0910, 1832]]
+    },
+    {
+      from: "bar-smithys",
+      to: "bar-underground",
+      mode: "walk",
+      distKm: 0.28,
+      mins: 5,
+      label: "Walk back to Centre",
+      color: "#8b5cf6",
+      via: [[6.0680, 45.0910, 1832]]
+    },
+    {
+      from: "bar-underground",
+      to: "lift-dmc",
+      mode: "walk",
+      distKm: 0.34,
+      mins: 5,
+      label: "Up to DMC Gondola",
+      color: "#8b5cf6",
+      via: [[6.0699, 45.0931, 1854]]
+    },
+    {
+      from: "lift-dmc",
+      to: "bar-underground",
+      mode: "walk",
+      distKm: 0.34,
+      mins: 4,
+      label: "Down to Underground",
+      color: "#8b5cf6",
+      via: [[6.0699, 45.0931, 1854]]
+    },
+    {
+      from: "bar-freeride",
+      to: "lift-dmc",
+      mode: "walk",
+      distKm: 0.28,
+      mins: 4,
+      label: "Walk to DMC Base",
+      color: "#8b5cf6",
+      via: []
+    },
+    {
+      from: "lift-dmc",
+      to: "bar-freeride",
+      mode: "walk",
+      distKm: 0.28,
+      mins: 4,
+      label: "Stroll to FreeRide",
+      color: "#8b5cf6",
+      via: []
+    },
+    // High Mountain: Pic Blanc (3,330m) ⇄ DMC ⇄ Folie Douce
+    {
+      from: "lift-dmc",
+      to: "wp-dmc-2700",
+      mode: "lift",
+      distKm: 3.1,
+      mins: 11,
+      label: "Grandes Rousses DMC Gondola",
+      color: "#f59e0b",
+      via: [[6.0822, 45.1028, 2240], [6.0910, 45.1088, 2510]]
+    },
+    {
+      from: "wp-dmc-2700",
+      to: "lift-dmc",
+      mode: "ski",
+      distKm: 3.4,
+      mins: 12,
+      label: "Les Jeux / Chamois Red",
+      color: "#ef4444",
+      via: [[6.0890, 45.1060, 2430], [6.0785, 45.0995, 2110]]
+    },
+    {
+      from: "wp-dmc-2700",
+      to: "pic-blanc",
+      mode: "lift",
+      distKm: 2.9,
+      mins: 9,
+      label: "Pic Blanc Cable Car",
+      color: "#f59e0b",
+      via: [[6.1095, 45.1205, 2980], [6.1190, 45.1246, 3190]]
+    },
+    {
+      from: "pic-blanc",
+      to: "wp-dmc-2700",
+      mode: "ski",
+      distKm: 3.5,
+      mins: 14,
+      label: "Pic Blanc → 2,700m Descent",
+      color: "#ef4444",
+      via: [[6.1155, 45.1230, 3110], [6.1055, 45.1180, 2910]]
+    },
+    {
+      from: "bar-folie",
+      to: "wp-marmottes-2",
+      mode: "lift",
+      distKm: 1.7,
+      mins: 7,
+      label: "Marmottes 2 Gondola",
+      color: "#f59e0b",
+      via: [[6.1005, 45.1020, 2560]]
+    },
+    {
+      from: "wp-marmottes-2",
+      to: "wp-sarenne-col",
+      mode: "lift",
+      distKm: 1.6,
+      mins: 8,
+      label: "Marmottes 3 Cable Car",
+      color: "#f59e0b",
+      via: [[6.1130, 45.1130, 2945]]
+    },
+    {
+      from: "wp-sarenne-col",
+      to: "pic-blanc",
+      mode: "lift",
+      distKm: 1.4,
+      mins: 6,
+      label: "Glacier Ridge to Pic Blanc",
+      color: "#f59e0b",
+      via: [[6.1235, 45.1230, 3210]]
+    },
+    {
+      from: "pic-blanc",
+      to: "wp-sarenne-col",
+      mode: "ski",
+      distKm: 1.6,
+      mins: 7,
+      label: "Glacier Summit Pitch (Black)",
+      color: "#1e293b",
+      via: [[6.1245, 45.1225, 3190]]
+    },
+    {
+      from: "wp-sarenne-col",
+      to: "wp-marmottes-2",
+      mode: "ski",
+      distKm: 1.8,
+      mins: 7,
+      label: "Upper Sarenne / Glacier Red",
+      color: "#ef4444",
+      via: [[6.1135, 45.1120, 2925]]
+    },
+    {
+      from: "wp-marmottes-2",
+      to: "bar-folie",
+      mode: "ski",
+      distKm: 2.0,
+      mins: 8,
+      label: "Promontoire → Folie Douce",
+      color: "#0ea5e9",
+      via: [[6.1010, 45.1010, 2530]]
+    },
+    {
+      from: "wp-dmc-2700",
+      to: "wp-bergers-blue",
+      mode: "ski",
+      distKm: 2.4,
+      mins: 9,
+      label: "Clocher de Macle → Bergers",
+      color: "#0ea5e9",
+      via: [[6.0935, 45.1045, 2410], [6.0908, 45.0985, 2245]]
+    },
+    {
+      from: "wp-dmc-2700",
+      to: "wp-marmottes-2",
+      mode: "ski",
+      distKm: 1.0,
+      mins: 4,
+      label: "Cross-Ridge Link",
+      color: "#0ea5e9",
+      via: [[6.1025, 45.1105, 2765]]
+    }
+  ],
+
+  route3dPresets: [
+    { label: "🍾 Folie Douce → Chalet", from: "bar-folie", to: "chalet-hq" },
+    { label: "🏔️ Pic Blanc → Chalet", from: "pic-blanc", to: "chalet-hq" },
+    { label: "🏠 Chalet → Folie Douce", from: "chalet-hq", to: "bar-folie" },
+    { label: "🏠 Chalet → Smithy's", from: "chalet-hq", to: "bar-smithys" },
+    { label: "🏔️ Pic Blanc → Folie Douce", from: "pic-blanc", to: "bar-folie" }
+  ],
+
+  route3dNotes: {
+    "bar-folie->chalet-hq": "16:30 champagne legs? Click into Bergers Blue right below the terrace, hang left above Les Bergers, and cruise onto the Altiport green straight to 1 metre from our front door. Zero shuttle required!",
+    "chalet-hq->bar-folie": "Click in 1m from the chalet, drop 450m to Marmottes 1, ride straight up to 2,300m, and secure a terrace table before the sax player starts!",
+    "pic-blanc->chalet-hq": "The monster 1,420m vertical leg-burner: drop off the Pic Blanc glacier, roar down past Marmottes 2, wave at Folie Douce, and ski right up to the sauna door.",
+    "chalet-hq->bar-smithys": "Hop on the free resort shuttle at Altiport, roll past Palais des Sports & Avenue des Jeux, and drop straight into Tex-Mex, live bands & table dancing at Smithy's.",
+    "bar-smithys->chalet-hq": "After 2am, skip the icy uphill walk — grab a local taxi between 4–6 mates right back up Route de l'Altiport so everyone keeps both ankles intact.",
+    "pic-blanc->bar-folie": "Pure summit-to-après perfection: glacier snow at 3,330m straight down into a 2pm pint and DJ set on the Folie Douce terrace."
+  }
 };

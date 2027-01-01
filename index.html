@@ -16,6 +16,9 @@
   <!-- Leaflet Interactive Map -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 
+  <!-- MapLibre GL JS (Realistic 3D Terrain Route Explorer) -->
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
+
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -1116,6 +1119,10 @@
 
             <div class="map-layout">
               <div class="map-canvas-wrap">
+                <button type="button" id="openRoute3dBtn" class="route3d-stage-cta" aria-label="Try our new feature: 3D Route Explorer">
+                  <span class="route3d-new-badge">NEW 3D</span>
+                  <span class="route3d-cta-text">✨ Try Our New Feature: 3D Route View</span>
+                </button>
                 <div id="resortMap" aria-label="Interactive map of Alpe d'Huez resort"></div>
               </div>
 
@@ -1396,11 +1403,89 @@
     </div>
   </div>
 
+  <!-- 3D ALPE D'HUEZ ROUTE EXPLORER MODAL -->
+  <div id="route3dModal" class="route3d-modal hidden" role="dialog" aria-modal="true" aria-labelledby="route3dTitle">
+    <div class="route3d-shell">
+      <div class="route3d-header">
+        <div class="route3d-header-title">
+          <span class="route3d-live-pill">🏔️ LIVE 3D TERRAIN</span>
+          <h3 id="route3dTitle">3D Alpe d'Huez Route Explorer</h3>
+        </div>
+        <button type="button" id="closeRoute3dBtn" class="route3d-close-btn" aria-label="Close 3D Route Explorer">✕</button>
+      </div>
+
+      <div class="route3d-picker">
+        <label class="route3d-field">
+          <span>Start (A)</span>
+          <select id="route3dStart" aria-label="Start destination"></select>
+        </label>
+        <button type="button" id="route3dSwapBtn" class="route3d-swap-btn" title="Swap start and destination" aria-label="Swap start and destination">⇄</button>
+        <label class="route3d-field">
+          <span>Destination (B)</span>
+          <select id="route3dEnd" aria-label="End destination"></select>
+        </label>
+        <button type="button" id="route3dGoBtn" class="btn-primary route3d-go-btn">🚀 Show 3D Route</button>
+      </div>
+
+      <div id="route3dPresets" class="route3d-presets" role="group" aria-label="Quick route presets"></div>
+
+      <div class="route3d-viewport-wrap">
+        <div id="route3dMap" class="route3d-map" aria-label="Realistic 3D satellite terrain view of route"></div>
+        <canvas id="route3dFallbackCanvas" class="route3d-fallback-canvas hidden" aria-label="3D perspective route view"></canvas>
+
+        <div class="route3d-cam-bar" role="toolbar" aria-label="3D camera controls">
+          <button type="button" id="route3dFlyBtn" class="r3d-cam-btn">🎥 Fly Route</button>
+          <button type="button" id="route3dOrbitBtn" class="r3d-cam-btn">🔄 Orbit 360°</button>
+          <button type="button" id="route3dPistesBtn" class="r3d-cam-btn active">🎿 Pistes: ON</button>
+          <button type="button" id="route3dReliefBtn" class="r3d-cam-btn">⛰️ 1.5× Relief</button>
+          <button type="button" id="route3dResetBtn" class="r3d-cam-btn">🎯 Reset</button>
+        </div>
+
+        <div class="route3d-gesture-tip">
+          Drag to pan · Pinch/Scroll to zoom · Right-drag / 2-finger tilt for 3D
+        </div>
+      </div>
+
+      <div class="route3d-intel">
+        <div class="route3d-stats">
+          <div class="r3d-stat">
+            <span class="r3d-stat-label">Route Mode</span>
+            <strong id="r3dMode">—</strong>
+          </div>
+          <div class="r3d-stat">
+            <span class="r3d-stat-label">Distance</span>
+            <strong id="r3dDist">—</strong>
+          </div>
+          <div class="r3d-stat">
+            <span class="r3d-stat-label">Est. Time</span>
+            <strong id="r3dTime">—</strong>
+          </div>
+          <div class="r3d-stat">
+            <span class="r3d-stat-label">Elevation</span>
+            <strong id="r3dElev">—</strong>
+          </div>
+        </div>
+
+        <div class="route3d-elev-wrap">
+          <div class="route3d-elev-head">
+            <span>Live Elevation Profile</span>
+            <span id="r3dElevLive">Start → Finish</span>
+          </div>
+          <svg id="route3dElevSvg" class="route3d-elev-svg" viewBox="0 0 600 92" preserveAspectRatio="none" aria-label="Route elevation profile chart"></svg>
+        </div>
+
+        <div id="route3dLegs" class="route3d-legs"></div>
+        <p id="route3dBanter" class="route3d-banter"></p>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- Scripts -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>

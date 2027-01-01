@@ -3584,6 +3584,930 @@
   }
 
   /* ------------------------------------------------------------------------
+     16. REALISTIC 3D ALPE D'HUEZ ROUTE EXPLORER (MAPLIBRE GL + FALLBACK)
+     ------------------------------------------------------------------------ */
+  function initRoute3dExplorer() {
+    const openBtn = document.getElementById("openRoute3dBtn");
+    const modal = document.getElementById("route3dModal");
+    const closeBtn = document.getElementById("closeRoute3dBtn");
+    const startSel = document.getElementById("route3dStart");
+    const endSel = document.getElementById("route3dEnd");
+    const swapBtn = document.getElementById("route3dSwapBtn");
+    const goBtn = document.getElementById("route3dGoBtn");
+    const presetsEl = document.getElementById("route3dPresets");
+
+    const mapEl = document.getElementById("route3dMap");
+    const fallbackCanvas = document.getElementById("route3dFallbackCanvas");
+
+    const flyBtn = document.getElementById("route3dFlyBtn");
+    const orbitBtn = document.getElementById("route3dOrbitBtn");
+    const pistesBtn = document.getElementById("route3dPistesBtn");
+    const reliefBtn = document.getElementById("route3dReliefBtn");
+    const resetBtn = document.getElementById("route3dResetBtn");
+
+    const modeEl = document.getElementById("r3dMode");
+    const distEl = document.getElementById("r3dDist");
+    const timeEl = document.getElementById("r3dTime");
+    const elevEl = document.getElementById("r3dElev");
+    const elevLiveEl = document.getElementById("r3dElevLive");
+    const elevSvg = document.getElementById("route3dElevSvg");
+    const legsEl = document.getElementById("route3dLegs");
+    const banterEl = document.getElementById("route3dBanter");
+
+    if (!openBtn || !modal || !startSel || !endSel || !DATA.route3dDestinations) return;
+
+    const DESTS = DATA.route3dDestinations;
+    const WAYPOINTS = DATA.route3dWaypoints || [];
+    const EDGES = DATA.route3dEdges || [];
+    const PRESETS = DATA.route3dPresets || [];
+    const NOTES = DATA.route3dNotes || {};
+
+    const nodeMap = {};
+    DESTS.forEach((d) => { nodeMap[d.id] = d; });
+    WAYPOINTS.forEach((w) => { nodeMap[w.id] = w; });
+
+    const MODE_META = {
+      ski: { icon: "🎿", label: "Ski" },
+      lift: { icon: "🚡", label: "Lift" },
+      walk: { icon: "🥾", label: "Walk" },
+      shuttle: { icon: "🚌", label: "Shuttle" }
+    };
+
+    // Populate Start (A) and End (B) selects
+    const optsHtml = DESTS.map(
+      (d) => `<option value="${d.id}">${d.icon} ${d.name}</option>`
+    ).join("");
+    startSel.innerHTML = optsHtml;
+    endSel.innerHTML = optsHtml;
+    startSel.value = "bar-folie";
+    endSel.value = "chalet-hq";
+
+    // Populate Quick Preset Chips
+    if (presetsEl) {
+      presetsEl.innerHTML = PRESETS.map(
+        (p, idx) =>
+          `<button type="button" class="r3d-preset-chip ${idx === 0 ? "active" : ""}" data-from="${p.from}" data-to="${p.to}">${p.label}</button>`
+      ).join("");
+      presetsEl.querySelectorAll(".r3d-preset-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          startSel.value = chip.dataset.from;
+          endSel.value = chip.dataset.to;
+          selectAndRenderRoute();
+        });
+      });
+    }
+
+    function syncPresetHighlight() {
+      if (!presetsEl) return;
+      presetsEl.querySelectorAll(".r3d-preset-chip").forEach((chip) => {
+        chip.classList.toggle(
+          "active",
+          chip.dataset.from === startSel.value && chip.dataset.to === endSel.value
+        );
+      });
+    }
+
+    // Dijkstra shortest path over directed Alpine graph
+    function computeRoute3d(startId, endId) {
+      const dist = {};
+      const prevEdge = {};
+      const prevNode = {};
+      const unvisited = new Set(Object.keys(nodeMap));
+
+      Object.keys(nodeMap).forEach((id) => { dist[id] = Infinity; });
+      dist[startId] = 0;
+
+      while (unvisited.size) {
+        let cur = null;
+        let best = Infinity;
+        unvisited.forEach((id) => {
+          if (dist[id] < best) {
+            best = dist[id];
+            cur = id;
+          }
+        });
+        if (!cur || best === Infinity || cur === endId) break;
+        unvisited.delete(cur);
+
+        EDGES.forEach((e) => {
+          if (e.from !== cur || !unvisited.has(e.to)) return;
+          const weight = e.mins + e.distKm * 0.4;
+          const alt = dist[cur] + weight;
+          if (alt < dist[e.to]) {
+            dist[e.to] = alt;
+            prevEdge[e.to] = e;
+            prevNode[e.to] = cur;
+          }
+        });
+      }
+
+      const startNode = nodeMap[startId];
+      const endNode = nodeMap[endId];
+      let edges = [];
+      let rawPts = [];
+
+      if (prevEdge[endId]) {
+        let step = endId;
+        while (step && prevEdge[step]) {
+          edges.unshift(prevEdge[step]);
+          step = prevNode[step];
+        }
+        edges.forEach((e, idx) => {
+          const a = nodeMap[e.from];
+          const b = nodeMap[e.to];
+          if (idx === 0) rawPts.push([a.lng, a.lat, a.elevM]);
+          (e.via || []).forEach((pt) => rawPts.push([pt[0], pt[1], pt[2]]));
+          rawPts.push([b.lng, b.lat, b.elevM]);
+        });
+      } else {
+        // Fallback direct arc if ever disconnected
+        rawPts = [
+          [startNode.lng, startNode.lat, startNode.elevM],
+          [(startNode.lng + endNode.lng) / 2, (startNode.lat + endNode.lat) / 2, Math.max(startNode.elevM, endNode.elevM) + 60],
+          [endNode.lng, endNode.lat, endNode.elevM]
+        ];
+        edges = [{
+          from: startId,
+          to: endId,
+          mode: "ski",
+          distKm: 1.5,
+          mins: 8,
+          label: `${startNode.shortName} → ${endNode.shortName}`,
+          color: "#0ea5e9"
+        }];
+      }
+
+      // Smooth Catmull-Rom / linear densification for silky 3D curve & animation
+      const dense = [];
+      const stepsPerSeg = Math.max(6, Math.min(20, Math.round(110 / Math.max(1, rawPts.length - 1))));
+      for (let i = 0; i < rawPts.length - 1; i++) {
+        const p0 = rawPts[Math.max(0, i - 1)];
+        const p1 = rawPts[i];
+        const p2 = rawPts[i + 1];
+        const p3 = rawPts[Math.min(rawPts.length - 1, i + 2)];
+        for (let s = 0; s < stepsPerSeg; s++) {
+          const t = s / stepsPerSeg;
+          const t2 = t * t;
+          const t3 = t2 * t;
+          const interp = (k) =>
+            0.5 * (
+              2 * p1[k] +
+              (-p0[k] + p2[k]) * t +
+              (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 +
+              (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3
+            );
+          dense.push([interp(0), interp(1), Math.round(interp(2))]);
+        }
+      }
+      dense.push(rawPts[rawPts.length - 1]);
+
+      const totalDist = edges.reduce((acc, e) => acc + e.distKm, 0);
+      const totalMins = edges.reduce((acc, e) => acc + e.mins, 0);
+      const modesUsed = [...new Set(edges.map((e) => e.mode))];
+      const elevDelta = endNode.elevM - startNode.elevM;
+
+      let primaryModeLabel = "Mixed Route";
+      if (modesUsed.length === 1 && modesUsed[0] === "ski") primaryModeLabel = "🎿 Ski-In Direct";
+      else if (modesUsed.length === 1 && modesUsed[0] === "walk") primaryModeLabel = "🥾 Short Walk";
+      else if (modesUsed.includes("lift") && modesUsed.includes("ski")) primaryModeLabel = "🚡 Lift + Ski";
+      else if (modesUsed.includes("lift") && modesUsed.includes("shuttle")) primaryModeLabel = "🚡 Shuttle + Lifts";
+      else if (modesUsed.includes("lift")) primaryModeLabel = "🚡 Lifts + Walk";
+      else if (modesUsed.includes("shuttle")) primaryModeLabel = "🚌 Free Shuttle + Walk";
+      else primaryModeLabel = `${MODE_META[modesUsed[0]].icon} ${MODE_META[modesUsed[0]].label}`;
+
+      // Primary line colour matches dominant edge
+      const hasBlack = edges.some((e) => e.color === "#1e293b");
+      const hasRed = edges.some((e) => e.color === "#ef4444");
+      const lineColor = hasBlack
+        ? "#f97316"
+        : hasRed
+        ? "#ef4444"
+        : modesUsed.includes("ski")
+        ? "#0ea5e9"
+        : modesUsed.includes("lift")
+        ? "#f59e0b"
+        : "#ec4899";
+
+      const key = `${startId}->${endId}`;
+      const note =
+        NOTES[key] ||
+        (elevDelta <= -200
+          ? `Cracking ${Math.abs(elevDelta)}m downhill blast from ${startNode.shortName} to ${endNode.shortName}. Tuck low, avoid the French ski school snake, and claim bragging rights at the bottom.`
+          : elevDelta >= 200
+          ? `Upward mission of +${elevDelta}m via lifts & alpine links from ${startNode.shortName} to ${endNode.shortName}. Plenty of time on the gondola to debate which pub we're starting at.`
+          : `Easy ${totalDist.toFixed(1)} km resort hop between ${startNode.shortName} and ${endNode.shortName}. Zero heroics required — ideal in ski boots or after three Kronenbourgs.`);
+
+      return {
+        startNode,
+        endNode,
+        edges,
+        coords: dense,
+        totalDist,
+        totalMins,
+        elevDelta,
+        primaryModeLabel,
+        lineColor,
+        note,
+        travelerEmoji: modesUsed.includes("ski")
+          ? "⛷️"
+          : modesUsed.includes("lift")
+          ? "🚡"
+          : modesUsed.includes("shuttle")
+          ? "🚌"
+          : "🥾"
+      };
+    }
+
+    function computeBearing(p1, p2) {
+      const toRad = (d) => (d * Math.PI) / 180;
+      const toDeg = (r) => (r * 180) / Math.PI;
+      const dLng = toRad(p2[0] - p1[0]);
+      const lat1 = toRad(p1[1]);
+      const lat2 = toRad(p2[1]);
+      const y = Math.sin(dLng) * Math.cos(lat2);
+      const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+      return (toDeg(Math.atan2(y, x)) + 360) % 360;
+    }
+
+    // State
+    let map3d = null;
+    let mapLoaded = false;
+    let useFallback = false;
+    let currentRoute = null;
+    let startMarker = null;
+    let endMarker = null;
+    let travelerMarker = null;
+    let camMode = "idle"; // "idle" | "fly" | "orbit"
+    let pistesVisible = true;
+    let reliefExag = 1.45;
+    let animT = 0;
+    let animRaf = null;
+    let lastFrameAt = 0;
+    let elevDotEl = null;
+    let elevPlot = null;
+
+    function stopAnimLoop() {
+      if (animRaf) {
+        window.cancelAnimationFrame(animRaf);
+        animRaf = null;
+      }
+    }
+
+    function setCameraMode(mode) {
+      camMode = mode;
+      if (flyBtn) flyBtn.classList.toggle("active", mode === "fly");
+      if (orbitBtn) orbitBtn.classList.toggle("active", mode === "orbit");
+    }
+
+    function renderElevationSvg(route) {
+      if (!elevSvg || !route.coords.length) return;
+      const W = 600;
+      const H = 92;
+      const padL = 36;
+      const padR = 16;
+      const padT = 14;
+      const padB = 20;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const elevs = route.coords.map((c) => c[2]);
+      let minE = Math.min(...elevs);
+      let maxE = Math.max(...elevs);
+      if (maxE - minE < 30) {
+        minE -= 20;
+        maxE += 20;
+      }
+
+      const toX = (i) => padL + (i / (route.coords.length - 1)) * plotW;
+      const toY = (e) => padT + plotH - ((e - minE) / (maxE - minE)) * plotH;
+
+      const linePts = route.coords.map((c, i) => `${toX(i).toFixed(1)},${toY(c[2]).toFixed(1)}`).join(" ");
+      const areaD = `M ${padL},${padT + plotH} L ${linePts.replace(/ /g, " L ")} L ${padL + plotW},${padT + plotH} Z`;
+
+      const startY = toY(elevs[0]).toFixed(1);
+      const endY = toY(elevs[elevs.length - 1]).toFixed(1);
+
+      elevSvg.innerHTML = `
+        <defs>
+          <linearGradient id="r3dElevGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${route.lineColor}" stop-opacity="0.55" />
+            <stop offset="100%" stop-color="${route.lineColor}" stop-opacity="0.04" />
+          </linearGradient>
+        </defs>
+        <line x1="${padL}" y1="${padT}" x2="${padL + plotW}" y2="${padT}" stroke="rgba(148,163,184,0.22)" stroke-dasharray="4 4" />
+        <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="rgba(148,163,184,0.35)" />
+        <text x="${padL - 4}" y="${padT + 4}" text-anchor="end" fill="#94a3b8" font-size="9.5" font-weight="600">${Math.round(maxE)}m</text>
+        <text x="${padL - 4}" y="${padT + plotH + 3}" text-anchor="end" fill="#94a3b8" font-size="9.5" font-weight="600">${Math.round(minE)}m</text>
+        <path d="${areaD}" fill="url(#r3dElevGrad)" />
+        <polyline points="${linePts}" fill="none" stroke="${route.lineColor}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+        <circle cx="${padL}" cy="${startY}" r="4.5" fill="#38bdf8" stroke="#ffffff" stroke-width="1.5" />
+        <circle cx="${padL + plotW}" cy="${endY}" r="4.5" fill="#4ade80" stroke="#ffffff" stroke-width="1.5" />
+        <text x="${padL}" y="${H - 4}" text-anchor="start" fill="#bae6fd" font-size="9.5" font-weight="700">A: ${route.startNode.elevM}m</text>
+        <text x="${padL + plotW}" y="${H - 4}" text-anchor="end" fill="#bbf7d0" font-size="9.5" font-weight="700">B: ${route.endNode.elevM}m</text>
+        <circle id="r3dElevDot" cx="${padL}" cy="${startY}" r="6" fill="#facc15" stroke="#ffffff" stroke-width="2" />
+      `;
+      elevDotEl = document.getElementById("r3dElevDot");
+      elevPlot = { padL, padT, plotW, plotH, minE, maxE };
+    }
+
+    function updateIntel(route) {
+      if (modeEl) modeEl.textContent = route.primaryModeLabel;
+      if (distEl) distEl.textContent = `${route.totalDist.toFixed(1)} km`;
+      if (timeEl) timeEl.textContent = `~${route.totalMins} mins`;
+      if (elevEl) {
+        const d = route.elevDelta;
+        elevEl.textContent = d === 0 ? "Flat (0m)" : d > 0 ? `+${d}m climb` : `${d}m drop`;
+      }
+      if (elevLiveEl) {
+        elevLiveEl.textContent = `${route.startNode.shortName} (${route.startNode.elevM}m) → ${route.endNode.shortName} (${route.endNode.elevM}m)`;
+      }
+      if (legsEl) {
+        legsEl.innerHTML = route.edges
+          .map((e, i) => {
+            const m = MODE_META[e.mode] || MODE_META.ski;
+            const sep = i > 0 ? `<span class="r3d-leg-arrow">→</span>` : "";
+            return `${sep}<span class="r3d-leg-chip">${m.icon} ${e.label} (${e.mins}m)</span>`;
+          })
+          .join("");
+      }
+      if (banterEl) banterEl.textContent = route.note;
+      renderElevationSvg(route);
+    }
+
+    function createPinEl(cls, text) {
+      const el = document.createElement("div");
+      el.className = `r3d-pin ${cls}`;
+      el.innerHTML = `
+        <span class="r3d-pin-label">${text}</span>
+        <span class="r3d-pin-stem"></span>
+        <span class="r3d-pin-dot"></span>
+      `;
+      return el;
+    }
+
+    function frameRoute3d(route) {
+      if (!map3d || !mapLoaded || !route) return;
+      const bounds = new window.maplibregl.LngLatBounds();
+      route.coords.forEach((c) => bounds.extend([c[0], c[1]]));
+      // Aim slightly uphill / side-on so the sunlit mountain slope & sky frame the route with zero foreground ridge obstruction
+      const isDownhill = route.endNode.elevM < route.startNode.elevM;
+      const baseBearing = isDownhill
+        ? computeBearing(route.coords[route.coords.length - 1], route.coords[0])
+        : computeBearing(route.coords[0], route.coords[route.coords.length - 1]);
+      const bearing = (baseBearing + 24) % 360;
+      const pad = window.innerWidth < 720
+        ? { top: 112, bottom: 52, left: 52, right: 56 }
+        : { top: 96, bottom: 72, left: 96, right: 96 };
+
+      map3d.fitBounds(bounds, {
+        padding: pad,
+        pitch: 52,
+        bearing,
+        maxZoom: 14.6,
+        duration: 1000
+      });
+    }
+
+    function renderRouteOnMap3d(route) {
+      if (!map3d || !mapLoaded || !route) return;
+
+      const geojson = {
+        type: "Feature",
+        geometry: {
+          type: "LineString",
+          coordinates: route.coords.map((c) => [c[0], c[1]])
+        }
+      };
+
+      if (map3d.getSource("route3d-path")) {
+        map3d.getSource("route3d-path").setData(geojson);
+        if (map3d.getLayer("route3d-core")) {
+          map3d.setPaintProperty("route3d-core", "line-color", route.lineColor);
+        }
+      } else {
+        map3d.addSource("route3d-path", { type: "geojson", data: geojson });
+        map3d.addLayer({
+          id: "route3d-glow",
+          type: "line",
+          source: "route3d-path",
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: {
+            "line-color": "#ffffff",
+            "line-width": 12,
+            "line-opacity": 0.78,
+            "line-blur": 4
+          }
+        });
+        map3d.addLayer({
+          id: "route3d-core",
+          type: "line",
+          source: "route3d-path",
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: {
+            "line-color": route.lineColor,
+            "line-width": 6.5,
+            "line-opacity": 1
+          }
+        });
+        map3d.addLayer({
+          id: "route3d-dash",
+          type: "line",
+          source: "route3d-path",
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: {
+            "line-color": "#ffffff",
+            "line-width": 2.4,
+            "line-dasharray": [1.5, 2.5],
+            "line-opacity": 0.95
+          }
+        });
+      }
+
+      if (startMarker) startMarker.remove();
+      if (endMarker) endMarker.remove();
+      if (travelerMarker) travelerMarker.remove();
+
+      startMarker = new window.maplibregl.Marker({
+        element: createPinEl("r3d-pin-start", `A · ${route.startNode.icon} ${route.startNode.shortName}`),
+        anchor: "bottom",
+        opacityWhenCovered: 1
+      })
+        .setLngLat([route.startNode.lng, route.startNode.lat])
+        .addTo(map3d);
+
+      endMarker = new window.maplibregl.Marker({
+        element: createPinEl("r3d-pin-end", `B · ${route.endNode.icon} ${route.endNode.shortName}`),
+        anchor: "bottom",
+        opacityWhenCovered: 1
+      })
+        .setLngLat([route.endNode.lng, route.endNode.lat])
+        .addTo(map3d);
+
+      const travEl = document.createElement("div");
+      travEl.className = "r3d-traveler-marker";
+      travEl.textContent = route.travelerEmoji;
+      travelerMarker = new window.maplibregl.Marker({
+        element: travEl,
+        anchor: "center",
+        opacityWhenCovered: 1
+      })
+        .setLngLat([route.startNode.lng, route.startNode.lat])
+        .addTo(map3d);
+
+      frameRoute3d(route);
+    }
+
+    // Graceful 2.5D Canvas Alpine fallback if WebGL or MapLibre unavailable
+    function drawFallbackScene(t) {
+      if (!fallbackCanvas || !currentRoute) return;
+      const rect = fallbackCanvas.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = rect.width;
+      const h = rect.height;
+      if (fallbackCanvas.width !== Math.round(w * dpr) || fallbackCanvas.height !== Math.round(h * dpr)) {
+        fallbackCanvas.width = Math.round(w * dpr);
+        fallbackCanvas.height = Math.round(h * dpr);
+      }
+      const ctx = fallbackCanvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Alpine sky gradient
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, "#1d4ed8");
+      sky.addColorStop(0.45, "#93c5fd");
+      sky.addColorStop(0.75, "#e0f2fe");
+      sky.addColorStop(1, "#cbd5e1");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // Layered sunlit 3D mountain ridges
+      const ridges = [
+        { y: h * 0.42, amp: 52, col: "#94a3b8", seed: 1.2 },
+        { y: h * 0.56, amp: 42, col: "#e2e8f0", seed: 2.7 },
+        { y: h * 0.72, amp: 28, col: "#f8fafc", seed: 4.1 }
+      ];
+      ridges.forEach((r) => {
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let x = 0; x <= w; x += 18) {
+          const py = r.y - Math.abs(Math.sin(x * 0.008 + r.seed)) * r.amp - Math.sin(x * 0.02 + r.seed) * 14;
+          ctx.lineTo(x, py);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fillStyle = r.col;
+        ctx.fill();
+      });
+
+      // Project route coords cleanly inside canvas
+      const coords = currentRoute.coords;
+      const lngs = coords.map((c) => c[0]);
+      const elevs = coords.map((c) => c[2]);
+      const minLng = Math.min(...lngs);
+      const maxLng = Math.max(...lngs);
+      const minE = Math.min(...elevs);
+      const maxE = Math.max(...elevs);
+      const padX = 56;
+      const px = (c) => padX + ((c[0] - minLng) / Math.max(0.001, maxLng - minLng)) * (w - padX * 2);
+      const py = (c) => h * 0.76 - ((c[2] - minE) / Math.max(60, maxE - minE)) * (h * 0.46);
+
+      // Glowing route ribbon
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,255,255,0.8)";
+      ctx.lineWidth = 10;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      coords.forEach((c, i) => (i === 0 ? ctx.moveTo(px(c), py(c)) : ctx.lineTo(px(c), py(c))));
+      ctx.stroke();
+
+      ctx.strokeStyle = currentRoute.lineColor;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      coords.forEach((c, i) => (i === 0 ? ctx.moveTo(px(c), py(c)) : ctx.lineTo(px(c), py(c))));
+      ctx.stroke();
+      ctx.restore();
+
+      // Start & End markers
+      const sPt = coords[0];
+      const ePt = coords[coords.length - 1];
+      [[sPt, "#0284c7", `A · ${currentRoute.startNode.shortName}`], [ePt, "#16a34a", `B · ${currentRoute.endNode.shortName}`]].forEach(([pt, col, lbl]) => {
+        const x = px(pt);
+        const y = py(pt);
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(x, y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.font = "700 11px Poppins, sans-serif";
+        ctx.fillStyle = col;
+        ctx.textAlign = "center";
+        ctx.fillText(lbl, x, y - 16);
+      });
+
+      // Moving traveller
+      const idx = Math.min(coords.length - 1, Math.floor(t * (coords.length - 1)));
+      const tc = coords[idx];
+      ctx.font = "22px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(currentRoute.travelerEmoji, px(tc), py(tc) - 10);
+    }
+
+    function updateElevDot(t) {
+      if (!elevDotEl || !elevPlot || !currentRoute || !currentRoute.coords.length) return;
+      const n = currentRoute.coords.length;
+      const f = Math.min(n - 1, Math.max(0, t * (n - 1)));
+      const i = Math.floor(f);
+      const frac = f - i;
+      const e1 = currentRoute.coords[i][2];
+      const e2 = currentRoute.coords[Math.min(n - 1, i + 1)][2];
+      const elev = e1 + (e2 - e1) * frac;
+      const cx = elevPlot.padL + (f / (n - 1)) * elevPlot.plotW;
+      const cy = elevPlot.padT + elevPlot.plotH - ((elev - elevPlot.minE) / (elevPlot.maxE - elevPlot.minE)) * elevPlot.plotH;
+      elevDotEl.setAttribute("cx", cx.toFixed(1));
+      elevDotEl.setAttribute("cy", cy.toFixed(1));
+      if (elevLiveEl) {
+        elevLiveEl.textContent = `${currentRoute.travelerEmoji} ${Math.round(elev)}m altitude · ${Math.round(t * 100)}%`;
+      }
+    }
+
+    function tickAnim(now) {
+      if (modal.classList.contains("hidden") || !currentRoute) {
+        animRaf = null;
+        return;
+      }
+      if (!lastFrameAt) lastFrameAt = now;
+      const dt = Math.min(0.08, (now - lastFrameAt) / 1000);
+      lastFrameAt = now;
+
+      const speed = camMode === "fly" ? 0.11 : 0.085;
+      animT = (animT + dt * speed) % 1;
+
+      const coords = currentRoute.coords;
+      const f = animT * (coords.length - 1);
+      const idx = Math.floor(f);
+      const frac = f - idx;
+      const p1 = coords[idx];
+      const p2 = coords[Math.min(coords.length - 1, idx + 1)];
+      const curLng = p1[0] + (p2[0] - p1[0]) * frac;
+      const curLat = p1[1] + (p2[1] - p1[1]) * frac;
+
+      if (travelerMarker && mapLoaded && !useFallback) {
+        travelerMarker.setLngLat([curLng, curLat]);
+      }
+
+      if (map3d && mapLoaded && !useFallback) {
+        if (camMode === "fly") {
+          const lookIdx = Math.min(coords.length - 1, idx + 8);
+          const bearing = computeBearing([curLng, curLat], coords[lookIdx]);
+          map3d.jumpTo({
+            center: [curLng, curLat],
+            bearing,
+            pitch: 70,
+            zoom: 15.1
+          });
+        } else if (camMode === "orbit") {
+          map3d.setBearing((map3d.getBearing() + dt * 14) % 360);
+        }
+      } else if (useFallback) {
+        drawFallbackScene(animT);
+      }
+
+      updateElevDot(animT);
+      animRaf = window.requestAnimationFrame(tickAnim);
+    }
+
+    function ensureAnimLoop() {
+      if (!animRaf && !modal.classList.contains("hidden")) {
+        lastFrameAt = 0;
+        animRaf = window.requestAnimationFrame(tickAnim);
+      }
+    }
+
+    function selectAndRenderRoute() {
+      if (startSel.value === endSel.value) {
+        const alt = DESTS.find((d) => d.id !== startSel.value);
+        if (alt) endSel.value = alt.id;
+        showToast("Picked a different finish so you actually go somewhere! 🎿");
+      }
+      setCameraMode("idle");
+      syncPresetHighlight();
+      currentRoute = computeRoute3d(startSel.value, endSel.value);
+      animT = 0;
+      updateIntel(currentRoute);
+
+      if (useFallback) {
+        drawFallbackScene(0);
+      } else if (map3d && mapLoaded) {
+        renderRouteOnMap3d(currentRoute);
+      }
+      ensureAnimLoop();
+    }
+
+    function activateFallback() {
+      useFallback = true;
+      if (mapEl) mapEl.classList.add("hidden");
+      if (fallbackCanvas) fallbackCanvas.classList.remove("hidden");
+      if (currentRoute) drawFallbackScene(animT);
+      ensureAnimLoop();
+    }
+
+    function initMapLibre() {
+      if (map3d || useFallback) {
+        if (map3d && mapLoaded) {
+          map3d.resize();
+          if (currentRoute) frameRoute3d(currentRoute);
+        }
+        return;
+      }
+
+      if (typeof window.maplibregl === "undefined") {
+        activateFallback();
+        return;
+      }
+
+      try {
+        map3d = new window.maplibregl.Map({
+          container: "route3dMap",
+          center: [6.088, 45.095],
+          zoom: 13.8,
+          pitch: 52,
+          bearing: 75,
+          maxPitch: 80,
+          antialias: true,
+          attributionControl: false,
+          style: {
+            version: 8,
+            sky: {
+              "sky-color": "#2563eb",
+              "sky-horizon-blend": 0.4,
+              "horizon-color": "#dbeafe",
+              "horizon-fog-blend": 0.35,
+              "fog-color": "#e0f2fe",
+              "fog-ground-blend": 0.15
+            },
+            sources: {
+              satellite: {
+                type: "raster",
+                tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+                tileSize: 256,
+                maxzoom: 17,
+                attribution: "Imagery © Esri"
+              },
+              pistes: {
+                type: "raster",
+                tiles: ["https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png"],
+                tileSize: 256,
+                maxzoom: 17,
+                attribution: "Pistes © OpenSnowMap"
+              },
+              terrainDem: {
+                type: "raster-dem",
+                encoding: "terrarium",
+                tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+                tileSize: 256,
+                maxzoom: 14
+              },
+              hillshadeDem: {
+                type: "raster-dem",
+                encoding: "terrarium",
+                tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+                tileSize: 256,
+                maxzoom: 14
+              }
+            },
+            terrain: {
+              source: "terrainDem",
+              exaggeration: reliefExag
+            },
+            layers: [
+              {
+                id: "satellite-layer",
+                type: "raster",
+                source: "satellite"
+              },
+              {
+                id: "hillshade-layer",
+                type: "hillshade",
+                source: "hillshadeDem",
+                paint: {
+                  "hillshade-exaggeration": 0.36,
+                  "hillshade-shadow-color": "#1e3a5f",
+                  "hillshade-highlight-color": "#fffbeb",
+                  "hillshade-accent-color": "#38bdf8"
+                }
+              },
+              {
+                id: "pistes-layer",
+                type: "raster",
+                source: "pistes",
+                layout: { visibility: pistesVisible ? "visible" : "none" },
+                paint: { "raster-opacity": 0.9 }
+              }
+            ]
+          }
+        });
+
+        map3d.addControl(
+          new window.maplibregl.AttributionControl({ compact: true }),
+          "bottom-right"
+        );
+        map3d.addControl(
+          new window.maplibregl.NavigationControl({ visualizePitch: true }),
+          "top-right"
+        );
+
+        // If user manually drags/zooms the map, yield control from auto camera modes
+        ["dragstart", "wheel", "touchstart"].forEach((evt) => {
+          map3d.on(evt, () => {
+            if (camMode !== "idle") setCameraMode("idle");
+          });
+        });
+
+        map3d.on("load", () => {
+          mapLoaded = true;
+          map3d.resize();
+          const attribEl = map3d.getContainer().querySelector(".maplibregl-ctrl-attrib");
+          if (attribEl) {
+            attribEl.classList.remove("maplibregl-compact-show");
+            attribEl.removeAttribute("open");
+          }
+          if (currentRoute) {
+            renderRouteOnMap3d(currentRoute);
+          }
+          ensureAnimLoop();
+        });
+
+        map3d.on("webglcontextlost", () => {
+          activateFallback();
+        });
+      } catch (err) {
+        console.warn("3D MapLibre unavailable, using Canvas 2.5D fallback:", err);
+        activateFallback();
+      }
+    }
+
+    function openExplorer() {
+      modal.classList.remove("hidden");
+      document.body.style.overflow = "hidden";
+      if (!currentRoute) {
+        currentRoute = computeRoute3d(startSel.value, endSel.value);
+        updateIntel(currentRoute);
+      }
+      window.requestAnimationFrame(() => {
+        initMapLibre();
+        if (map3d && mapLoaded) {
+          map3d.resize();
+          frameRoute3d(currentRoute);
+        } else if (useFallback) {
+          drawFallbackScene(animT);
+        }
+        ensureAnimLoop();
+      });
+    }
+
+    function closeExplorer() {
+      stopAnimLoop();
+      setCameraMode("idle");
+      modal.classList.add("hidden");
+      document.body.style.overflow = "";
+    }
+
+    openBtn.addEventListener("click", openExplorer);
+    if (closeBtn) closeBtn.addEventListener("click", closeExplorer);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeExplorer();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !modal.classList.contains("hidden")) {
+        closeExplorer();
+      }
+    });
+
+    if (goBtn) goBtn.addEventListener("click", selectAndRenderRoute);
+    startSel.addEventListener("change", selectAndRenderRoute);
+    endSel.addEventListener("change", selectAndRenderRoute);
+
+    if (swapBtn) {
+      swapBtn.addEventListener("click", () => {
+        const tmp = startSel.value;
+        startSel.value = endSel.value;
+        endSel.value = tmp;
+        selectAndRenderRoute();
+      });
+    }
+
+    if (flyBtn) {
+      flyBtn.addEventListener("click", () => {
+        if (useFallback) {
+          animT = 0;
+          ensureAnimLoop();
+          showToast("Previewing route path along Alpe d'Huez! 🎥");
+          return;
+        }
+        if (camMode === "fly") {
+          setCameraMode("idle");
+          if (currentRoute) frameRoute3d(currentRoute);
+        } else {
+          animT = 0;
+          setCameraMode("fly");
+          ensureAnimLoop();
+        }
+      });
+    }
+
+    if (orbitBtn) {
+      orbitBtn.addEventListener("click", () => {
+        if (useFallback) {
+          showToast("360° orbit requires WebGL hardware acceleration.");
+          return;
+        }
+        setCameraMode(camMode === "orbit" ? "idle" : "orbit");
+        ensureAnimLoop();
+      });
+    }
+
+    if (pistesBtn) {
+      pistesBtn.addEventListener("click", () => {
+        pistesVisible = !pistesVisible;
+        pistesBtn.classList.toggle("active", pistesVisible);
+        pistesBtn.textContent = pistesVisible ? "🎿 Pistes: ON" : "🎿 Pistes: OFF";
+        if (map3d && mapLoaded && map3d.getLayer("pistes-layer")) {
+          map3d.setLayoutProperty("pistes-layer", "visibility", pistesVisible ? "visible" : "none");
+        }
+      });
+    }
+
+    if (reliefBtn) {
+      reliefBtn.addEventListener("click", () => {
+        reliefExag = reliefExag < 1.8 ? 2.1 : 1.45;
+        reliefBtn.textContent = reliefExag > 1.8 ? "⛰️ 2.1× Drama" : "⛰️ 1.5× Relief";
+        reliefBtn.classList.toggle("active", reliefExag > 1.8);
+        if (map3d && mapLoaded) {
+          map3d.setTerrain({ source: "terrainDem", exaggeration: reliefExag });
+        }
+      });
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        setCameraMode("idle");
+        animT = 0;
+        if (currentRoute) {
+          if (map3d && mapLoaded) frameRoute3d(currentRoute);
+          else if (useFallback) drawFallbackScene(0);
+          updateElevDot(0);
+        }
+      });
+    }
+  }
+
+  /* ------------------------------------------------------------------------
      BOOT
      ------------------------------------------------------------------------ */
   document.addEventListener("DOMContentLoaded", () => {
@@ -3601,6 +4525,7 @@
     initTheClaw();
     initBaguetteBlitzkrieg();
     initMapControls();
+    initRoute3dExplorer();
     initSkiingTab();
   });
 })();
